@@ -19,6 +19,8 @@ Open **http://127.0.0.1:8000** in Chrome. Select **Start session**, grant microp
 
 Run `CHEFTALK_DEMO=1 scripts/run.sh` for the interview. This enables the five-second substitution lookup and the **Drop WebSocket once** button in **Developer tools**. See the [three-minute demo guide](docs/DEMO.md).
 
+If ChefTalk is already running in the requested mode, the launcher prints its address. Stop the existing process before changing environment settings or restarting the Python backend. Use Ctrl+C in the terminal that started ChefTalk or send SIGTERM to its Uvicorn process so it can shut down both model servers.
+
 For Vite development, run the backend and then run `npm --prefix frontend run dev`. Open **http://127.0.0.1:5173**. The Vite proxy forwards API and WebSocket traffic to the backend. Restart the backend after Python changes so that it releases and reloads the model processes cleanly.
 
 `CHEFTALK_MODE=fake scripts/run.sh` explicitly selects the rule-based development adapter. It supports a limited command vocabulary via the test transcript protocol and plays a test tone. The UI labels this mode and microphone transcription is unavailable. The real-model configuration is the default.
