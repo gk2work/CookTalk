@@ -1,6 +1,6 @@
 # ChefTalk
 
-ChefTalk is a hands-free cooking assistant for eggless pancakes and cinnamon oatmeal. Start the microphone once, speak a request, and interrupt the spoken reply whenever you need to. Speech recognition runs after each utterance ends. Kokoro sends audio in chunks as it synthesizes each sentence. All four models run on the same computer as the Python backend.
+ChefTalk is a hands-free cooking assistant for eggless pancakes and cinnamon oatmeal. Start the microphone once, speak a request, and interrupt the spoken reply whenever you need to. Ask a short follow-up such as “And the milk?” after an ingredient question to keep the conversation going. Speech recognition runs after each utterance ends. Kokoro sends audio in chunks as it synthesizes each phrase. All four models run on the same computer as the Python backend.
 
 ## Run on macOS
 

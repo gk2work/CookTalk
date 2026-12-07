@@ -305,17 +305,25 @@ button {
 }
 .message {
   background: #eef2e8;
-  padding: 9px 12px;
-  border-radius: 11px;
-  margin-bottom: 7px;
+  width: fit-content;
+  max-width: 92%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  margin: 0 auto 8px 0;
+}
+.voice-hint {
+  min-height: 1.5em;
 }
 .message.user {
   background: #f6f2e7;
+  margin-inline: auto 0;
+  border-radius: 14px 14px 4px 14px;
 }
 .message-label {
   color: var(--deep);
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   font-weight: 800;
   font-size: 12px;
 }

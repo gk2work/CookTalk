@@ -13,14 +13,14 @@
       {"name": "neutral oil for the pan", "amount": "1 teaspoon", "aliases": ["oil", "pan oil"]}
     ],
     "steps": [
-      {"id": "mix-dry", "title": "Mix the dry ingredients", "text": "Whisk one cup of flour, two teaspoons of baking powder, one tablespoon of sugar and a quarter teaspoon of salt in a bowl."},
-      {"id": "make-batter", "title": "Make the batter", "text": "Stir one cup of milk and two tablespoons of melted butter into the dry ingredients. Stop when the flour is moistened. A few lumps are fine."},
-      {"id": "heat-pan", "title": "Heat the skillet", "text": "Heat a skillet over medium heat and spread one teaspoon of neutral oil across the surface."},
-      {"id": "cook", "title": "Cook and flip", "text": "Scoop a quarter cup of batter per pancake. Flip once the edges look set and bubbles stay open. Cook the second side until golden and the center is set."}
+      {"id": "mix-dry", "title": "Mix the dry ingredients", "text": "Grab a bowl. Whisk together one cup of flour and two teaspoons of baking powder. Then whisk in one tablespoon of sugar and a quarter teaspoon of salt."},
+      {"id": "make-batter", "title": "Make the batter", "text": "Stir one cup of milk and two tablespoons of melted butter into the dry ingredients. Once the flour is moistened, you can stop stirring. A few lumps are fine."},
+      {"id": "heat-pan", "title": "Heat the skillet", "text": "Put your skillet over medium heat. Spread one teaspoon of neutral oil across the surface."},
+      {"id": "cook", "title": "Cook and flip", "text": "Use a quarter cup of batter for each pancake. When the edges look set and the bubbles stay open, flip it. Cook the other side until it's golden and the center is set."}
     ],
     "substitutions": [
-      {"ingredient": "unsalted butter", "text": "Use two tablespoons of neutral oil in the batter instead of the melted butter."},
-      {"ingredient": "milk", "text": "Use one cup of unsweetened oat drink in place of the milk. The flavor may change."}
+      {"ingredient": "unsalted butter", "text": "You can use two tablespoons of neutral oil in the batter in place of the melted butter."},
+      {"ingredient": "milk", "text": "You can swap in one cup of unsweetened oat drink. It may change the flavor a little."}
     ]
   },
   {
@@ -35,12 +35,12 @@
       {"name": "fine salt", "amount": "1 pinch", "aliases": ["salt"]}
     ],
     "steps": [
-      {"id": "heat-water", "title": "Bring water to a boil", "text": "Bring one cup of water and a pinch of salt to a boil in a small saucepan."},
-      {"id": "simmer", "title": "Simmer the oats", "text": "Stir in half a cup of rolled oats. Reduce the heat and simmer for about five minutes, stirring occasionally."},
-      {"id": "season", "title": "Season and serve", "text": "Take the pan off the heat. Stir in a quarter teaspoon of ground cinnamon and one teaspoon of brown sugar."}
+      {"id": "heat-water", "title": "Bring water to a boil", "text": "Start with a small saucepan. Bring one cup of water and a pinch of salt to a boil."},
+      {"id": "simmer", "title": "Simmer the oats", "text": "Stir in half a cup of rolled oats and turn down the heat. Let them simmer for about five minutes, giving them a stir now and then."},
+      {"id": "season", "title": "Season and serve", "text": "Take the pan off the heat. Stir in a quarter teaspoon of ground cinnamon and a teaspoon of brown sugar, and you're ready to serve."}
     ],
     "substitutions": [
-      {"ingredient": "brown sugar", "text": "Use one teaspoon of maple syrup in place of the brown sugar."}
+      {"ingredient": "brown sugar", "text": "A teaspoon of maple syrup works in place of the brown sugar."}
     ]
   }
 ]

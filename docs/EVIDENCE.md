@@ -75,3 +75,7 @@ Chrome opened the **MacBook Pro Microphone (Built-in)** and reported mono 48 kHz
 - The simulated transport fault closed the application WebSocket on one machine. The paired HTTPS LAN configuration and a real Wi-Fi outage were not tested.
 
 One observed recognition limitation was reproducible with the Samantha-generated “What can I use instead of butter?” clip. Whisper base.en heard “bother,” and ChefTalk asked for clarification instead of guessing an ingredient. The same words spoken by the generated Daniel voice transcribed as “butter” and exercised the delayed lookup. The smoke test also demonstrates clarification on a request containing two candidate step numbers.
+
+## Conversational replies
+
+A subsequent real-model browser run added “And the milk?” immediately after the flour reply finished. ChefTalk answered with the milk quantity, kept the same step, and still passed playback interruption, delayed-tool cancellation, reconnect, recipe switching and memory clearing. The revised build passed 25 backend tests, 7 frontend tests and 1 real-model browser test with generated speech. The follow-up run used the same model and hardware configuration described above.

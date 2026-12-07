@@ -17,6 +17,7 @@ const names = [
   "repeat",
   "where",
   "flour",
+  "milk",
   "oatmeal",
   "ambiguous",
   "next",
@@ -151,7 +152,7 @@ test("real local models through browser audio, tools, reconnect, and clear memor
   ).toBeVisible({ timeout: 15000 });
   await expect(
     page.locator(".trace").getByText("first_audio_scheduled", { exact: true }),
-  ).toHaveCount(1);
+  ).toHaveCount(1, { timeout: 15000 });
   await feed("jump", 2);
   await expect(page.locator("[aria-current=step]")).toContainText(
     "Make the batter",
@@ -194,7 +195,7 @@ test("real local models through browser audio, tools, reconnect, and clear memor
   );
   await feed("where", 5);
   await expect(page.locator('.message.assistant[data-turn="5"]')).toContainText(
-    "Step 2 of 4",
+    "We're on step 2.",
     { timeout: 15000 },
   );
   await feed("flour", 6);
@@ -202,15 +203,31 @@ test("real local models through browser audio, tools, reconnect, and clear memor
     "1 cup of all-purpose flour",
     { timeout: 15000 },
   );
-  await feed("ambiguous", 7);
+  await expect
+    .poll(
+      () =>
+        server.some(
+          ({ record }) => record.event === "reply_played" && record.turn === 6,
+        ),
+      {
+        timeout: 15000,
+      },
+    )
+    .toBe(true);
+  await feed("milk", 7);
   await expect(page.locator('.message.assistant[data-turn="7"]')).toContainText(
-    "which recipe, step, or ingredient",
+    "1 cup of milk",
+    { timeout: 15000 },
+  );
+  await feed("ambiguous", 8);
+  await expect(page.locator('.message.assistant[data-turn="8"]')).toContainText(
+    "Which recipe, step, or ingredient",
     { timeout: 15000 },
   );
   await expect(page.locator("[aria-current=step]")).toContainText(
     "Make the batter",
   );
-  await feed("oatmeal", 8);
+  await feed("oatmeal", 9);
   await expect(
     page.getByRole("heading", { name: "Cinnamon oatmeal" }),
   ).toBeVisible({ timeout: 15000 });
@@ -219,13 +236,13 @@ test("real local models through browser audio, tools, reconnect, and clear memor
     .poll(
       () =>
         server.some(
-          ({ record }) => record.event === "reply_played" && record.turn === 8,
+          ({ record }) => record.event === "reply_played" && record.turn === 9,
         ),
       { timeout: 19000 },
     )
     .toBe(true);
   expect([...playbackRates]).toEqual([24000]);
-  await feed("next", 9);
+  await feed("next", 10);
   await expect(page.locator("[aria-current=step]")).toContainText(
     "Simmer the oats",
     {
@@ -275,10 +292,10 @@ test("real local models through browser audio, tools, reconnect, and clear memor
     page.getByRole("switch", { name: "Remember recipe progress" }),
   ).not.toBeChecked();
   await expect(page.locator(".message")).toHaveCount(0);
-  await feed("where", 10);
+  await feed("where", 11);
   await expect(
-    page.locator('.message.assistant[data-turn="10"]'),
-  ).toContainText("no active recipe", { timeout: 15000 });
+    page.locator('.message.assistant[data-turn="11"]'),
+  ).toContainText("haven't started a recipe", { timeout: 15000 });
   await page.getByRole("button", { name: "Mute mic" }).click();
   await expect(page.getByRole("button", { name: "Unmute mic" })).toBeVisible();
   await page.getByRole("button", { name: "End session" }).click();

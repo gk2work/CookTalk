@@ -48,12 +48,13 @@ Tools and fields:
 start_recipe + recipe_id (known ID), go_to_step + step_number (integer),
 get_ingredient_amount or lookup_substitute + ingredient (named ingredient from utterance or unambiguous context),
 get_current_step, repeat, advance_step, go_back_one_step, pause_recipe, resume_recipe,
-list_recipes, confirm_switch, clarify, outside. The last ten take no extra fields.
+list_recipes, confirm_switch, clarify, outside, greet, thank, acknowledge. These simple tools take no extra fields.
 Jump only to an explicitly numbered step. Requests for the next step use advance_step. Repeat is read-only. Choose start_recipe for an explicit request to switch to one named recipe, even when another is active.
 Use confirm_switch only when a different recipe is mentioned without a clear request to switch.
 Choose clarify for conflicting or
 unclear commands. Follow an explicit correction such as 'forget that, repeat step two'.
-When asked 'what about milk?' continue the last completed ingredient question if available.
+When asked 'what about milk?' or 'and the milk?' continue the last completed ingredient question if available.
+Greetings, thanks, and acknowledgements like 'got it' are read-only. They never advance a step.
 For food safety, dietary guarantees, timers, or topics outside the listed commands choose outside.
 Examples:
 "what do I do next?" -> {"tool":"advance_step"}
@@ -103,10 +104,37 @@ def verified(
     catalog: dict[str, Recipe],
     history: Sequence[Exchange],
 ) -> Action:
-    if re.search(r"\b(?:allerg(?:y|ies|ic|en|ens)|anaphylaxis|celiac)\b", normal(text)):
+    phrase = normal(text)
+    if re.search(r"\b(?:allerg(?:y|ies|ic|en|ens)|anaphylaxis|celiac)\b", phrase):
         return Simple(tool="outside")
     recipe = catalog.get(progress.recipe_id or "")
-    phrase = normal(text)
+    if re.fullmatch(r"(?:hi|hello|hey)(?: chef(?:talk)?)?", phrase):
+        return Simple(tool="greet")
+    if re.fullmatch(r"(?:thanks(?: so much)?|thank you(?: so much)?)(?: chef(?:talk)?)?", phrase):
+        return Simple(tool="thank")
+    if re.fullmatch(r"(?:ok(?:ay)?(?: got it)?|got it|sounds good|all right)", phrase):
+        return Simple(tool="acknowledge")
+    if phrase in {"what can i cook", "what can we make", "what recipes do you have"}:
+        return Simple(tool="list_recipes")
+
+    previous = history[-1].outcome if history else None
+    follow_up = re.fullmatch(r"(?:(?:what|how) about|and) (?:the )?(.+)", phrase)
+    if recipe and follow_up:
+        ingredient = ingredient_for(recipe, follow_up[1])
+        if not isinstance(ingredient, str):
+            if previous and previous.progress.recipe_id == recipe.id and previous.query_tool:
+                return IngredientQuery(tool=previous.query_tool, ingredient=ingredient.name)
+            return CLARIFY
+    if recipe and previous and previous.progress.recipe_id == recipe.id and previous.query_tool:
+        if (
+            previous.query_tool == "get_ingredient_amount"
+            and previous.ingredient
+            and re.fullmatch(
+                r"how much(?: (?:was|of) (?:it|that))?(?: again)?",
+                phrase,
+            )
+        ):
+            return IngredientQuery(tool=previous.query_tool, ingredient=previous.ingredient)
     # These explicit controls must not be confused with relative step navigation.
     if re.match(r"^\s*(?:please\s+)?pause(?:[,.!?]|$)", text, flags=re.I) or re.fullmatch(
         r"(?:please )?pause (?:the recipe|cooking|for a minute|i ll be back in a minute)",
@@ -169,16 +197,16 @@ def verified(
             reference = matches[0]
         elif isinstance(grounded, str) and mentions(text, action.ingredient):
             return action
-        elif history and re.search(r"\b(it|that|same)\b", normal(text)):
-            reference = history[-1].outcome.ingredient
+        elif (
+            previous
+            and previous.query_tool == action.tool
+            and re.search(r"\b(it|that|same)\b", phrase)
+        ):
+            reference = previous.ingredient
         else:
             return CLARIFY
         if isinstance(grounded, str) or grounded.name != reference:
             return CLARIFY
-        if re.match(r"^(what|how) about\b", normal(text)) and history:
-            previous = history[-1].outcome.query_tool
-            if previous:
-                return IngredientQuery(tool=previous, ingredient=grounded.name)
         return IngredientQuery(tool=action.tool, ingredient=grounded.name)
     return action
 

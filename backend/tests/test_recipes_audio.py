@@ -14,6 +14,7 @@ from cheftalk.audio import (
     playback_frame,
 )
 from cheftalk.dialogue import Exchange, parse_action, step_reference, verified
+from cheftalk.models import speech_segments
 from cheftalk.recipes import (
     Ingredient,
     IngredientQuery,
@@ -39,7 +40,7 @@ def test_steps_and_pause(catalog):
         return apply_action(action, state, catalog)
 
     empty = Progress()
-    assert "no active recipe" in run(Simple(tool="advance_step"), empty).text
+    assert "haven't started a recipe" in run(Simple(tool="advance_step"), empty).text
     first = run(Start(tool="start_recipe", recipe_id="pancakes"), empty).progress
     assert first.step == 1
     assert "first step" in run(Simple(tool="go_back_one_step"), first).text
@@ -137,6 +138,41 @@ def test_unknown_and_ambiguous_ingredients(catalog):
     ambiguous = recipe.model_copy(update={"ingredients": [*recipe.ingredients, extra]})
     assert ingredient_for(ambiguous, "flour").startswith("Which ingredient?")
     assert "couldn't find" in ingredient_for(recipe, "vanilla")
+
+
+def test_conversation_grounds_acknowledgements_repeats_and_followups(catalog):
+    state = Progress(recipe_id="pancakes", step=2)
+    step = catalog["pancakes"].steps[1]
+    repeat = apply_action(Simple(tool="repeat"), state, catalog)
+    current = apply_action(Simple(tool="get_current_step"), state, catalog)
+    assert repeat.text == f"Of course. {step.text}"
+    assert current.text.startswith("We're on step 2.")
+    assert repeat.progress == current.progress == state
+
+    proposed = Simple(tool="advance_step")
+    thanks = verified(proposed, "Thanks so much!", state, catalog, [])
+    assert apply_action(thanks, state, catalog).text == "You're welcome!"
+    assert thanks.tool == "thank"
+    assert verified(proposed, "Okay, got it.", state, catalog, []).tool == "acknowledge"
+
+    amount = IngredientQuery(tool="get_ingredient_amount", ingredient="flour")
+    history = [Exchange("How much flour?", apply_action(amount, state, catalog))]
+    assert verified(Simple(tool="clarify"), "And the milk?", state, catalog, history) == (
+        IngredientQuery(tool="get_ingredient_amount", ingredient="milk")
+    )
+    assert verified(
+        Simple(tool="clarify"), "How much was that again?", state, catalog, history
+    ) == (IngredientQuery(tool="get_ingredient_amount", ingredient="all-purpose flour"))
+    assert verified(amount, "And the milk?", state, catalog, []).tool == "clarify"
+
+
+def test_kokoro_phrasing_keeps_the_short_lead_with_the_instruction():
+    first = "Of course. You'll need ¼ teaspoon of salt."
+    second = "Stir the mixture until the flour is moistened and there are still a few lumps."
+    assert speech_segments(f"{first} {second}") == [
+        "Of course. You'll need one quarter teaspoon of salt.",
+        second,
+    ]
 
 
 def test_corrupt_recipe_catalog(tmp_path):

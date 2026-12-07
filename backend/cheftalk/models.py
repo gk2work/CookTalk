@@ -53,12 +53,32 @@ def usable_text(value: str) -> str:
     value = re.sub(r"\[[^\]]*\]|\([^)]*\)|[♪♫]", "", value).strip()
     if len(value) > 480 or not re.search(r"[a-zA-Z]{2,}", value):
         return ""
-    if value.lower().strip(".!? ") in {"thank you", "thanks for watching", "you", "bye"}:
+    if value.lower().strip(".!? ") in {"thanks for watching", "you", "bye"}:
         return ""
     words = re.findall(r"[a-z]+", value.lower())
     if len(words) > 6 and len(set(words)) <= 2:
         return ""
     return value
+
+
+def speech_segments(text: str) -> list[str]:
+    """Keep a short reaction with the sentence it introduces, without buffering the whole reply."""
+    spoken = text.translate(
+        str.maketrans({"¼": "one quarter", "½": "one half", "¾": "three quarters"})
+    )
+    groups: list[str] = []
+    for sentence in re.split(r"(?<=[.?!])\s+", spoken.strip()):
+        if not sentence:
+            continue
+        if (
+            groups
+            and min(len(groups[-1]), len(sentence)) <= 40
+            and len(groups[-1]) + len(sentence) <= 110
+        ):
+            groups[-1] = f"{groups[-1]} {sentence}"
+        else:
+            groups.append(sentence)
+    return groups
 
 
 class ModelBusy(RuntimeError):
@@ -309,11 +329,8 @@ class LocalModels:
 
     async def synthesize(self, text: str) -> AsyncIterator[tuple[bytes, int]]:
         assert self.voice
-        # Split only at sentence boundaries. Synthesize each part when the consumer is ready.
-        for sentence in re.split(r"(?<=[.?!])\s+", text):
-            if not sentence:
-                continue
-            spoken = sentence.translate(str.maketrans({"¼": " one quarter", "½": " one half"}))
+        sent = False
+        for spoken in speech_segments(text):
             samples, rate = await self._exclusive(
                 "tts",
                 lambda: asyncio.to_thread(
@@ -324,7 +341,9 @@ class LocalModels:
             )
             pcm = (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
             if pcm and 8000 <= rate <= 48000:
-                yield pcm, rate
+                pause = bytes(round(rate * 0.10) * 2) if sent else b""
+                yield pause + pcm, rate
+                sent = True
 
 
 class FakeModels:

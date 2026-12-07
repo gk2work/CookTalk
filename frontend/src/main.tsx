@@ -59,6 +59,47 @@ function status(view: View) {
   }
 }
 
+function voicePrompt(view: View) {
+  if (view.connection === "idle") {
+    return [
+      "Ready when you are.",
+      "Start once, then tell me what you’d like to cook.",
+    ];
+  }
+  if (view.connection !== "online") {
+    return [
+      view.connection === "permission"
+        ? "Let’s turn on your mic."
+        : status(view),
+      "",
+    ];
+  }
+  if (view.muted)
+    return ["Your mic is muted.", "Unmute whenever you’re ready."];
+  if (view.audioBlocked)
+    return ["Sound is paused.", "Resume audio to hear my replies."];
+  switch (view.stage) {
+    case "listening":
+    case "hearing":
+      return [
+        "I’m listening.",
+        view.recipe?.recipe
+          ? "Ask me about this step, or tell me when you’re ready to move on."
+          : "Tell me what you’d like to make.",
+      ];
+    case "transcribing":
+    case "thinking":
+      return ["One moment…", ""];
+    case "looking up":
+      return ["Let me check that.", "You can jump in if you change your mind."];
+    case "speaking":
+      return [
+        "You can jump in.",
+        "Ask a question or tell me to pause at any time.",
+      ];
+  }
+}
+
 function formatTrace(record: Trace) {
   return Object.entries(record)
     .filter(
@@ -159,6 +200,7 @@ function Conversation({ client, view }: { client: Client; view: View }) {
   const online = view.connection === "online";
   const animated =
     online && !view.muted && ["hearing", "speaking"].includes(view.stage);
+  const [prompt, hint] = voicePrompt(view);
   return (
     <section
       className="card conversation"
@@ -167,7 +209,7 @@ function Conversation({ client, view }: { client: Client; view: View }) {
       <header className="card-head">
         <div className="section-label">
           <AudioLines size={17} />
-          <h2 id="conversation-heading">Voice session</h2>
+          <h2 id="conversation-heading">Cook with ChefTalk</h2>
         </div>
         <span
           className={`session-status ${online && !view.muted ? "status-live" : ""}`}
@@ -191,22 +233,8 @@ function Conversation({ client, view }: { client: Client; view: View }) {
             ))}
           </div>
         </div>
-        <h3>
-          {idle
-            ? "Ready when you are."
-            : online
-              ? status(view)
-              : "Opening your kitchen"}
-        </h3>
-        <p>
-          {idle
-            ? "Start once, then ask for a recipe out loud."
-            : view.muted
-              ? "Unmute when you’re ready to speak."
-              : online
-                ? "You can speak even while ChefTalk is answering."
-                : "Your microphone and connection status appear above."}
-        </p>
+        <h3>{prompt}</h3>
+        <p className="voice-hint">{hint}</p>
         <div className="controls">
           {idle ? (
             <button className="primary" onClick={() => void client.start()}>
@@ -252,18 +280,18 @@ function Conversation({ client, view }: { client: Client; view: View }) {
       )}
       <div className="transcript">
         <div className="section-label">
-          <h2>Transcript</h2>
+          <h2>Conversation</h2>
         </div>
         <div
           ref={transcript}
           className="messages"
-          aria-label="Recent transcript"
+          aria-label="Recent conversation"
           role="log"
         >
           {view.transcript.length === 0 ? (
             <div className="empty-transcript">
-              <p>Your conversation will appear here.</p>
-              <span>Try saying “Start the pancake recipe.”</span>
+              <p>“Let’s make pancakes.”</p>
+              <span>Or ask “What can I cook?”</span>
             </div>
           ) : (
             view.transcript.map((line, index) => (
