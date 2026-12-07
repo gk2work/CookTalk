@@ -1,12 +1,52 @@
-# ChefTalk
+# CookTalk (ChefTalk)
 
-ChefTalk is a hands-free cooking assistant for eggless pancakes and cinnamon oatmeal. Start the microphone once, speak a request, and interrupt the spoken reply whenever you need to. Ask a short follow-up such as “And the milk?” after an ingredient question to keep the conversation going. Speech recognition runs after each utterance ends. Kokoro sends audio in chunks as it synthesizes each phrase. All four models run on the same computer as the Python backend.
+CookTalk (package and app name **ChefTalk**) is an offline, interruptible, hands-free voice cooking assistant. Start the microphone once, speak a request, and interrupt the spoken reply whenever you need to. Ask a short follow-up such as *"And the milk?"* after an ingredient question to keep the conversation going. Speech recognition runs after each utterance ends, Kokoro streams synthesized audio in chunks per phrase, and all four AI models run locally on the same machine as the Python backend.
+
+## Contents
+
+- [Features](#features)
+- [Supported recipes and example commands](#supported-recipes-and-example-commands)
+- [Run on macOS](#run-on-macos)
+- [Project structure](#project-structure)
+- [Check the application](#check-the-application)
+- [Settings](#settings)
+- [Architecture](#architecture)
+- [Protocol and recovery](#protocol-and-recovery)
+- [Troubleshooting](#troubleshooting)
+- [Model attribution](#model-attribution)
+- [Documentation](#documentation)
+
+## Features
+
+- **Hands-free barge-in interruption:** Speak mid-reply to immediately invalidate the active turn (`turn_invalidated`), halt browser playback, and fence off stale Whisper, Qwen, tool, or Kokoro outputs.
+- **Multi-turn conversational context:** Remembers up to four completed turns in live memory so follow-ups like *"And the milk?"* resolve naturally without changing the active recipe step.
+- **Validated recipe actions:** `llama.cpp` (`Qwen2.5-1.5B-Instruct`) emits structured JSON actions checked by a deterministic validator before any step, ingredient, or substitution fact is spoken.
+- **Four local models on one machine:** Silero VAD v6.2 ONNX, `whisper.cpp` (`base.en`), `llama.cpp` (`Qwen2.5-1.5B-Instruct Q4_K_M`), and Kokoro-82M v1.0 INT8 ONNX (`af_heart`).
+- **Session-only by default with opt-in persistence:** Transient WebSocket drops recover from live process state; enabling **Remember recipe progress** stores checkpoints and idempotency receipts in SQLite without saving raw microphone audio or transcripts.
+
+## Supported recipes and example commands
+
+CookTalk ships with two validated recipes in [recipes.json](backend/cheftalk/data/recipes.json):
+
+- **Eggless pancakes** (`4` steps): *Mix the dry ingredients*, *Make the batter*, *Heat the skillet*, *Cook and flip* (with substitutions for unsalted butter and milk).
+- **Cinnamon oatmeal** (`3` steps): *Bring water to a boil*, *Simmer the oats*, *Season and serve* (with a substitution for brown sugar).
+
+Example voice requests:
+
+- *"Start the pancake recipe."*
+- *"Wait, skip to step two."*
+- *"How much flour do I need?"* followed by *"And the milk?"*
+- *"What can I use instead of butter?"*
+- *"Pause."* / *"Resume."* / *"What do I do next?"*
+- *"Switch to cinnamon oatmeal."*
 
 ## Run on macOS
 
 Install Python 3.11, Node 22.12+ and uv. The tested native binaries were whisper.cpp 1.9.6 and llama.cpp 1.1.1. The [verification report](docs/EVIDENCE.md) records the full environment.
 
 ```sh
+git clone https://github.com/gk2work/CookTalk.git
+cd CookTalk
 brew install python@3.11 node uv whisper.cpp llama.cpp espeak-ng
 uv sync --locked --python 3.11
 npm --prefix frontend ci
@@ -24,6 +64,45 @@ If ChefTalk is already running in the requested mode, the launcher prints its ad
 For Vite development, run the backend and then run `npm --prefix frontend run dev`. Open **http://127.0.0.1:5173**. The Vite proxy forwards API and WebSocket traffic to the backend. Restart the backend after Python changes so that it releases and reloads the model processes cleanly.
 
 `CHEFTALK_MODE=fake scripts/run.sh` explicitly selects the rule-based development adapter. It supports a limited command vocabulary via the test transcript protocol and plays a test tone. The UI labels this mode and microphone transcription is unavailable. The real-model configuration is the default.
+
+## Project structure
+
+```text
+.
+├── backend/
+│   ├── cheftalk/
+│   │   ├── app.py              # FastAPI app, HTTP endpoints, WebSocket lifecycle, static UI serving
+│   │   ├── audio.py            # PCM framing, VAD utterance accumulator, WAV encoding
+│   │   ├── config.py           # Environment configuration and path resolution
+│   │   ├── dialogue.py         # Intent parsing, follow-up resolution, validated response formatting
+│   │   ├── models.py           # Silero VAD, whisper.cpp, llama.cpp, Kokoro ONNX, and fake adapters
+│   │   ├── recipes.py          # Recipe catalog loader, schema validation, action validator
+│   │   ├── session.py          # Session state, turn fencing, cancellation, idempotency receipts
+│   │   ├── store.py            # SQLite checkpoint and receipt persistence
+│   │   ├── wire.py             # Typed v1 control messages and 24-byte binary frame codecs
+│   │   └── data/
+│   │       ├── recipes.json    # Validated starter recipe catalog
+│   │       └── voice.json      # Kokoro voice configuration (af_heart, en-us)
+│   └── tests/                  # Pytest unit, session, cancellation, and WebSocket integration tests
+├── frontend/
+│   ├── src/
+│   │   ├── audio.ts            # Area-average resampler, binary packetizer, Web Audio scheduler
+│   │   ├── capture.worklet.ts  # AudioWorklet processor with bounded capture credits
+│   │   ├── client.ts           # WebSocket client, reconnect backoff, session state store
+│   │   ├── main.tsx            # React UI, recipe panel, transcript, and developer trace tools
+│   │   ├── protocol.ts         # Shared TypeScript protocol and snapshot types
+│   │   └── style.css           # Application styling
+│   └── tests/                  # Vitest unit tests and Playwright real-model browser smoke test
+├── scripts/
+│   ├── models.sh               # Downloads and SHA-256-verifies Silero, Whisper, Qwen, and Kokoro assets
+│   ├── run.sh                  # Launches Uvicorn on loopback with WebSocket frame limits
+│   ├── sample-audio.sh         # Generates macOS speech fixtures for Playwright browser tests
+│   └── sarvam_smoke.py         # Optional standalone Sarvam AI chat completion smoke check
+└── docs/
+    ├── DEMO.md                 # Three-minute live demonstration script
+    ├── EVIDENCE.md             # Hardware environment, test results, and latency measurements
+    └── USER_DISCOVERY.md       # First-100-users recruitment and evaluation plan
+```
 
 ## Check the application
 
@@ -154,4 +233,8 @@ Generate a private one-time pairing password and run `caddy hash-password` to pr
 - Qwen2.5-1.5B-Instruct Q4_K_M weights, Apache-2.0. llama.cpp runtime, MIT. [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9), [llama.cpp license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE).
 - Hexgrad Kokoro-82M v1.0 weights, Apache-2.0, packaged in the kokoro-onnx v1.0 ONNX release. The app uses the INT8 model and the `af_heart` voice from the upstream voice pack. [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M), [ONNX release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), [adapter license](https://github.com/thewh1teagle/kokoro-onnx/blob/main/LICENSE).
 
-[Demo guide](docs/DEMO.md) · [Verification evidence](docs/EVIDENCE.md) · [First 100 users plan](docs/USER_DISCOVERY.md)
+## Documentation
+
+- [Demo guide](docs/DEMO.md)
+- [Verification evidence](docs/EVIDENCE.md)
+- [First 100 users plan](docs/USER_DISCOVERY.md)
